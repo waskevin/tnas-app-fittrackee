@@ -1,9 +1,6 @@
 services:
   fittrackee:
-    image: 
-fittrackee/fittrackee
-:
-v1.4.0b2
+    image: fittrackee/fittrackee:v1.4.0b2
     restart: unless-stopped
     environment:
       TZ: Asia/Shanghai
