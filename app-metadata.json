@@ -1,0 +1,13 @@
+{
+  "name": "FitTrackee",
+  "source": "https://docs.fittrackee.org/",
+  "docker_image": "fittrackee/fittrackee:v1.4.0b2",
+  "version": "v1.4.0b2",
+  "repository": "https://github.com/waskevin/tnas-app-fittrackee",
+  "architectures": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "description": "FitTrackee container application prepared for TerraMaster TOS",
+  "submission_status": "not_submitted"
+}
