@@ -1,6 +1,68 @@
 services:
-  fittrackee:
-    image: fittrackee/fittrackee:v1.4.0b2
+  fittrackee-db:
+    image: postgis/postgis:18-3.6-alpine
     restart: unless-stopped
     environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fittrackee}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fittrackee-local-change-me}
+      POSTGRES_DB: ${POSTGRES_DB:-fittrackee}
+    volumes:
+      - fittrackee_db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 15s
+      start_period: 120s
+      retries: 20
+    networks:
+      - internal
+  fittrackee:
+    image: fittrackee/fittrackee:v1.3.7
+    restart: unless-stopped
+    environment:
+      FLASK_APP: fittrackee
+      FLASK_SKIP_DOTENV: "1"
+      APP_SECRET_KEY: ${APP_SECRET_KEY:-fittrackee-local-change-me}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-fittrackee-local-change-me}
+      APP_LOG: /dev/stderr
+      GUNICORN_LOG: /dev/stderr
+      UPLOAD_FOLDER: /usr/src/app/uploads
+      STATICMAP_CACHE_DIR: /usr/src/app/.staticmap_cache
+      UI_URL: ${UI_URL:-http://localhost:10112}
+      POSTGRES_USER: ${POSTGRES_USER:-fittrackee}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fittrackee-local-change-me}
+      POSTGRES_DB: ${POSTGRES_DB:-fittrackee}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fittrackee}:${POSTGRES_PASSWORD:-fittrackee-local-change-me}@fittrackee-db:5432/${POSTGRES_DB:-fittrackee}
+      APP_PORT: "5000"
       TZ: Asia/Shanghai
+    volumes:
+      - fittrackee_uploads:/usr/src/app/uploads
+      - fittrackee_staticmap_cache:/usr/src/app/.staticmap_cache
+      - fittrackee_logs:/usr/src/app/logs
+    ports:
+      - "10112:5000"
+    command: ["sh", "docker-entrypoint.sh"]
+    depends_on:
+      fittrackee-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget --spider http://127.0.0.1:5000/api/check-db || exit 1"]
+      interval: 5s
+      timeout: 15s
+      start_period: 120s
+      retries: 20
+    networks:
+      - external
+      - internal
+
+volumes:
+  fittrackee_db:
+  fittrackee_uploads:
+  fittrackee_staticmap_cache:
+  fittrackee_logs:
+
+networks:
+  external:
+  internal:
+    internal: true
+
